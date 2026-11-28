@@ -75,56 +75,45 @@ const exerciseLiver = <StudyEstimate>[
 
 const lookAheadSource = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC2665929/';
 
-typedef TrialMeasurements = ({double baseline, double yearOne});
 typedef LookAheadOutcome = ({
   String marker,
   String unit,
-  TrialMeasurements control,
-  TrialMeasurements intervention,
+  double controlChange,
+  double interventionChange,
 });
 
-// Published cohort means at the two measured visits, Look AHEAD Table 2.
+// The reported Change/Difference rows, not subtraction of rounded visit means.
 const lookAheadOutcomes = <LookAheadOutcome>[
   (
     marker: 'HbA1c',
-    unit: '%',
-    control: (baseline: 7.29, yearOne: 7.15),
-    intervention: (baseline: 7.25, yearOne: 6.61),
+    unit: '%p',
+    controlChange: -0.14,
+    interventionChange: -0.64,
   ),
   (
     marker: '공복혈당',
     unit: 'mg/dL',
-    control: (baseline: 153.6, yearOne: 146.4),
-    intervention: (baseline: 151.9, yearOne: 130.4),
+    controlChange: -7.2,
+    interventionChange: -21.5,
   ),
   (
     marker: '수축기혈압',
     unit: 'mmHg',
-    control: (baseline: 129.4, yearOne: 126.6),
-    intervention: (baseline: 128.2, yearOne: 121.4),
+    controlChange: -2.8,
+    interventionChange: -6.8,
   ),
   (
     marker: '이완기혈압',
     unit: 'mmHg',
-    control: (baseline: 70.4, yearOne: 68.6),
-    intervention: (baseline: 69.9, yearOne: 67.0),
+    controlChange: -1.8,
+    interventionChange: -3.0,
   ),
-  (
-    marker: 'HDL',
-    unit: 'mg/dL',
-    control: (baseline: 43.6, yearOne: 44.9),
-    intervention: (baseline: 43.5, yearOne: 46.9),
-  ),
-  (
-    marker: 'LDL',
-    unit: 'mg/dL',
-    control: (baseline: 112.4, yearOne: 106.7),
-    intervention: (baseline: 112.2, yearOne: 107.0),
-  ),
+  (marker: 'HDL', unit: 'mg/dL', controlChange: 1.4, interventionChange: 3.4),
+  (marker: 'LDL', unit: 'mg/dL', controlChange: -5.7, interventionChange: -5.2),
   (
     marker: '중성지방',
     unit: 'mg/dL',
-    control: (baseline: 180.0, yearOne: 165.4),
-    intervention: (baseline: 182.8, yearOne: 152.5),
+    controlChange: -14.6,
+    interventionChange: -30.3,
   ),
 ];

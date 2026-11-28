@@ -11,7 +11,7 @@ List<ExamSeries> buildExamTimeline(
   final byItem = <String, List<ExamPoint>>{};
   final latestDate = DateTime.utc(today.year, today.month, today.day);
   for (final checkup in checkups) {
-    final parsed = DateTime.tryParse(checkup.date);
+    final parsed = checkup.recordedDate;
     if (parsed == null) continue;
     final date = DateTime.utc(parsed.year, parsed.month, parsed.day);
     if (date.isAfter(latestDate)) continue;

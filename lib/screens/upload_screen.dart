@@ -65,9 +65,12 @@ List<Rec> parseOcrResults(String text) {
         continue;
       }
 
-      final numberText = match.group(1)!.replaceAll(',', '.');
-
-      final value = double.tryParse(numberText);
+      final suffix = normalized.substring(match.end);
+      if (RegExp(r'^\s*[-–—~〜∼]\s*\d').hasMatch(suffix)) continue;
+      final numberText = match.group(1)!;
+      // A single comma followed by three digits is ambiguous in OCR.
+      if (RegExp(r',\d{3}$').hasMatch(numberText)) continue;
+      final value = double.tryParse(numberText.replaceAll(',', '.'));
 
       if (value == null || !value.isFinite || value <= 0) continue;
 
@@ -82,18 +85,11 @@ List<Rec> parseOcrResults(String text) {
         results[entry.key] = value;
         continue;
       }
-      final unit =
-          RegExp(
-                r'^\s*(mmol\s*/\s*(?:mol|l)|mg\s*/\s*dl|%(?!p))(?=\s|$|[^a-z])',
-                caseSensitive: false,
-              )
-              .firstMatch(normalized.substring(match.end))
-              ?.group(1)
-              ?.replaceAll(' ', '');
-      if (unit == null && entry.key != 'HbA1c') {
-        results[entry.key] = value;
-      } else if (normalizeExamValue(entry.key, value, unit)
-          case final converted?) {
+      final unit = RegExp(
+        r'^\s*(mmol\s*/\s*(?:mol|l)|mg\s*/\s*dl|%(?!p))(?=\s|$|[^a-z])',
+        caseSensitive: false,
+      ).firstMatch(suffix)?.group(1)?.replaceAll(' ', '');
+      if (normalizeExamValue(entry.key, value, unit) case final converted?) {
         results[entry.key] = converted;
       }
     }
@@ -125,7 +121,7 @@ class AddScreen extends StatelessWidget {
         const SnackBar(
           content: Text(
             '검사 수치를 자동으로 찾지 못했어요. '
-            '다시 촬영하거나 직접 입력해 주세요.',
+            '사진에서 항목과 단위가 잘 보이도록 다시 찍거나 직접 입력해 주세요.',
           ),
         ),
       );
@@ -265,8 +261,8 @@ class _EntryState extends State<EntryScreen> {
     for (final it in items.where(ctrls.containsKey)) {
       final v = double.tryParse(ctrls[it]!.text);
 
-      if (v == null || !v.isFinite) {
-        toast('${it.name} 값을 올바른 숫자로 입력해 주세요.');
+      if (v == null || normalizeExamValue(it.name, v, it.unit) == null) {
+        toast('${it.name} 값을 0보다 큰 숫자로 입력해 주세요.');
         return;
       }
 

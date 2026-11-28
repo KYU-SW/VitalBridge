@@ -78,4 +78,9 @@ void main() {
     expect(find.text('생활습관 개선 프로그램'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  test('omits impossible calendar dates rather than rolling them over', () {
+    final invalid = Checkup('invalid', '2026-02-30', '', [Rec('LDL', 107)]);
+    expect(buildExamTimeline([invalid], today: today), isEmpty);
+  });
 }

@@ -232,6 +232,15 @@ class Checkup {
   final String id, date, hospital;
   final List<Rec> r;
   Checkup(this.id, this.date, this.hospital, this.r);
+
+  DateTime? get recordedDate {
+    final parsed = DateTime.tryParse(date);
+    // DateTime.parse normalizes invalid dates such as 2026-02-30.
+    return parsed != null && parsed.toIso8601String().substring(0, 10) == date
+        ? parsed
+        : null;
+  }
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'date': date,

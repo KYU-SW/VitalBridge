@@ -76,6 +76,9 @@ class _ExamChart extends StatelessWidget {
     final lower = min - padding;
     final upper = max + padding;
     final days = last.date.difference(first.date).inDays;
+    final latestDayCount = points
+        .where((point) => point.date == last.date)
+        .length;
 
     return Card(
       child: Padding(
@@ -139,7 +142,11 @@ class _ExamChart extends StatelessWidget {
             if (points.length > 1)
               ExpansionTile(
                 title: const Text('저장된 값 보기'),
-                subtitle: Text('최근 ${_value(last.value)} ${item.unit}'),
+                subtitle: Text(
+                  latestDayCount == 1
+                      ? '최근 ${_value(last.value)} ${item.unit}'
+                      : '최근 검진일에 기록 $latestDayCount건',
+                ),
                 tilePadding: EdgeInsets.zero,
                 children: [
                   for (final point in points)
@@ -157,7 +164,7 @@ class _ExamChart extends StatelessWidget {
                 expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text(
-                    '제2형 당뇨병이 있는 과체중·비만 성인을 1년 동안 살펴본 결과예요. 개선 프로그램에는 식사 조절, 운동, 행동 지원이 포함됐어요. 내 검진값의 예측은 아니에요.',
+                    'Look AHEAD 연구 예시예요. 제2형 당뇨병이 있는 과체중·비만 성인을 1년 동안 살펴봤어요. 개선 프로그램에는 식사 조절, 운동, 행동 지원이 포함됐어요. 내 검진값의 예측은 아니에요.',
                   ),
                   const SizedBox(height: 8),
                   LookAheadChart(outcome: outcome),

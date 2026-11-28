@@ -45,4 +45,13 @@ LDL: 107 mg/dL
       expect(parseOcrResults('HbA1c: 6.5 %p'), isEmpty);
     },
   );
+
+  test('does not treat missing units, unknown units, or reference ranges as readings', () {
+    expect(parseOcrResults('공복혈당: 6 mmol/dL'), isEmpty);
+    expect(parseOcrResults('LDL: 130 mg/L'), isEmpty);
+    expect(parseOcrResults('LDL: 130'), isEmpty);
+    expect(parseOcrResults('공복혈당: 100-125 mg/dL'), isEmpty);
+    expect(parseOcrResults('수축기 혈압: 120~139 mmHg'), isEmpty);
+    expect(parseOcrResults('중성지방: 1,200 mg/dL'), isEmpty);
+  });
 }

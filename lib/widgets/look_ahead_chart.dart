@@ -14,14 +14,12 @@ class LookAheadChart extends StatelessWidget {
     final theme = Theme.of(context);
     final controlColor = theme.colorScheme.secondary;
     final interventionColor = theme.colorScheme.primary;
-    final control = outcome.control.yearOne - outcome.control.baseline;
-    final intervention =
-        outcome.intervention.yearOne - outcome.intervention.baseline;
+    final control = outcome.controlChange;
+    final intervention = outcome.interventionChange;
     final scale = math.max(control.abs(), intervention.abs()) * 1.25;
-    final changeUnit = outcome.unit == '%' ? '%p' : outcome.unit;
     String change(double value) {
-      final decimals = outcome.unit == '%' ? 2 : 1;
-      return '${value > 0 ? '+' : ''}${value.toStringAsFixed(decimals)} $changeUnit';
+      final decimals = outcome.unit == '%p' ? 2 : 1;
+      return '${value > 0 ? '+' : ''}${value.toStringAsFixed(decimals)} ${outcome.unit}';
     }
 
     return Column(
@@ -55,10 +53,12 @@ class LookAheadChart extends StatelessWidget {
         _legend('기본 교육·지원', change(control), controlColor, dashed: true),
         const SizedBox(height: 4),
         _legend('생활습관 개선 프로그램', change(intervention), interventionColor),
+        const SizedBox(height: 8),
+        const Text('선은 시작과 1년 후의 두 점을 이은 표시예요.'),
         if (outcome.marker == 'LDL')
           const Padding(
             padding: EdgeInsets.only(top: 8),
-            child: Text('이 연구에서 LDL은 두 그룹 모두 비슷하게 줄었어요.'),
+            child: Text('이 연구에서는 어느 쪽의 LDL이 더 많이 줄었다고 판단하기 어려웠어요.'),
           ),
       ],
     );

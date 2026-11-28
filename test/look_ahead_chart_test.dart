@@ -38,6 +38,15 @@ void main() {
     );
     expect(find.text('-5.7 mg/dL'), findsOneWidget);
     expect(find.text('-5.2 mg/dL'), findsOneWidget);
-    expect(find.textContaining('두 그룹 모두 비슷하게'), findsOneWidget);
+    expect(find.textContaining('더 많이 줄었다고 판단하기 어려웠어요'), findsOneWidget);
+  });
+
+  test('preserves changes published in Table 2 when rounded means differ', () {
+    final bloodPressure = lookAheadOutcomes.singleWhere(
+      (item) => item.marker == '이완기혈압',
+    );
+    final hdl = lookAheadOutcomes.singleWhere((item) => item.marker == 'HDL');
+    expect(bloodPressure.interventionChange, -3.0);
+    expect(hdl.controlChange, 1.4);
   });
 }

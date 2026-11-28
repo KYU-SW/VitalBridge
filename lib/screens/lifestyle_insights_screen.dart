@@ -107,8 +107,10 @@ class _LifestyleInsightsScreenState extends State<LifestyleInsightsScreen> {
                 if (insights.prioritizeConsultation ||
                     insights.activityRelatedItems.isNotEmpty)
                   Text(
-                    '검진에서 확인할 항목  ${[...insights.activityRelatedItems, ...insights.liverItems].join(', ')}',
+                    '검진에서 확인할 항목  ${{...insights.activityRelatedItems, ...insights.liverItems, ...insights.consultationItems}.join(', ')}',
                   ),
+                if (insights.checkup case final exam?)
+                  Text('최근 검진일 ${exam.date}'),
                 if (!insights.prioritizeConsultation &&
                     insights.activityRelatedItems.isNotEmpty &&
                     (insights.stepBaseline != null ||

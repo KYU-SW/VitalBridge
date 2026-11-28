@@ -21,7 +21,8 @@ class LifestyleInsights {
   final double? weeklyExercise;
   final List<String> activityRelatedItems;
   final List<String> liverItems;
-  final bool needsConsultation;
+  final List<String> consultationItems;
+  bool get needsConsultation => consultationItems.isNotEmpty;
   final int? stepBaseline;
   final bool canIncreaseActivity;
 
@@ -36,7 +37,7 @@ class LifestyleInsights {
     required this.weeklyExercise,
     required this.activityRelatedItems,
     required this.liverItems,
-    required this.needsConsultation,
+    required this.consultationItems,
     required this.stepBaseline,
     required this.canIncreaseActivity,
   });
@@ -64,14 +65,14 @@ class LifestyleInsights {
     }
     if (walkingGoal case final steps?) {
       return (
-        title: '이번 주에는 하루 $steps보를 목표로 해보세요',
-        detail: '평소 걷는 길에 짧은 산책을 더해 보세요. 최근 걸음 기록으로 정한 목표예요.',
+        title: '오늘의 걸음 목표 후보는 $steps보예요',
+        detail: '최근에 걸었던 수준을 바탕으로 했어요. 평소보다 많이 높은 목표라면 가까운 거리부터 천천히 늘려 보세요.',
       );
     }
     if (suggestMoreSleep) {
       return (
         title: '오늘은 15~30분 일찍 잠자리에 들어 보세요',
-        detail: '평소보다 일찍 잠자리에 들도록 오늘 저녁에 알람을 맞춰 보세요.',
+        detail: '최근에 평균 7시간보다 적게 잤어요. 오늘 저녁에 일찍 잘 수 있도록 알람을 맞춰 보세요.',
       );
     }
     if (activityRelatedItems.isNotEmpty) {
@@ -125,14 +126,11 @@ class LifestyleInsights {
     bool canIncreaseActivity = false,
   }) {
     final dates = LifestyleHistoryService.completedDates(today, stepWindowDays);
-    final exams =
-        checkups.where((exam) {
-          final date = DateTime.tryParse(exam.date);
-          return date != null &&
-              date.isBefore(DateTime(today.year, today.month, today.day + 1));
-        }).toList()..sort(
-          (a, b) => DateTime.parse(b.date).compareTo(DateTime.parse(a.date)),
-        );
+    final exams = checkups.where((exam) {
+      final date = exam.recordedDate;
+      return date != null &&
+          date.isBefore(DateTime(today.year, today.month, today.day + 1));
+    }).toList()..sort((a, b) => b.recordedDate!.compareTo(a.recordedDate!));
     final exam = exams.firstOrNull;
     final measurements = [
       for (final rec in exam?.r ?? <Rec>[])
@@ -197,9 +195,19 @@ class LifestyleInsights {
       liverItems: liverItems,
       stepBaseline: GoalRules.recommendSteps(steps.sublist(5)),
       canIncreaseActivity: canIncreaseActivity,
-      needsConsultation: relevant.any(
-        (rec) => byName[rec.n]!.judge(rec.v, male) == 2,
-      ),
+      consultationItems: [
+        for (final rec in measurements)
+          if ((rec.n == '공복혈당' && rec.v < 70) ||
+              byName[rec.n]!.judge(rec.v, male) == 2 &&
+                  const {
+                    '혈압',
+                    '혈당',
+                    '지질',
+                    '혈액/빈혈',
+                    '신장(콩팥)',
+                  }.contains(byName[rec.n]!.cat))
+            rec.n,
+      ],
     );
   }
 }

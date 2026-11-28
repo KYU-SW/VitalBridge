@@ -205,4 +205,35 @@ void main() {
     );
     expect(result.primaryAction.title, '검진 결과를 먼저 상담해 보세요');
   });
+
+  test('skips impossible dates and prioritizes severe renal flags', () {
+    final result = LifestyleInsights.fromRecords(
+      checkups: [
+        Checkup('invalid', '2026-11-32', '', [Rec('ALT', 99)]),
+        Checkup('invalid day', '2026-09-31', '', [Rec('ALT', 99)]),
+        Checkup('renal', '2026-09-30', '', [Rec('크레아티닌', 2.2)]),
+      ],
+      records: week,
+      today: today,
+      male: true,
+      canIncreaseActivity: true,
+    );
+    expect(result.checkup?.id, 'renal');
+    expect(result.consultationItems, ['크레아티닌']);
+    expect(result.primaryAction.title, '검진 결과를 먼저 상담해 보세요');
+  });
+
+  test('low fasting glucose blocks an automatic activity goal', () {
+    final result = LifestyleInsights.fromRecords(
+      checkups: [
+        Checkup('low', '2026-11-01', '', [Rec('공복혈당', 55), Rec('수축기혈압', 130)]),
+      ],
+      records: week,
+      today: today,
+      male: true,
+      canIncreaseActivity: true,
+    );
+    expect(result.consultationItems, ['공복혈당']);
+    expect(result.walkingGoal, isNull);
+  });
 }
