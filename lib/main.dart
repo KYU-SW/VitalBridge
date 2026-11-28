@@ -7,6 +7,8 @@ import 'screens/upload_screen.dart';
 import 'screens/result_screen.dart';
 import 'screens/history_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/lifestyle_insights_screen.dart';
+import 'screens/lifestyle_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -218,6 +220,20 @@ class HomeScreen extends StatelessWidget {
           menu(c, '📄', '건강검진 결과 추가', '결과지를 촬영하거나 사진을 올려요', const AddScreen()),
           menu(c, '📋', '내 건강검진 결과', '저장된 검사 결과를 확인해요', const ResultScreen()),
           menu(c, '📈', '연도별 비교', '검진 결과의 변화를 그래프로 봐요', const CompareScreen()),
+          menu(
+            c,
+            '⌚',
+            '생활패턴 기록 및 목표',
+            '워치 기록을 동기화하고 목표를 관리해요',
+            const LifestyleScreen(),
+          ),
+          menu(
+            c,
+            '💡',
+            '생활 맞춤 제안',
+            '최근 생활 기록과 연구 결과를 확인해요',
+            const LifestyleInsightsScreen(),
+          ),
           const SizedBox(height: 16),
           const Text(kDisc, style: TextStyle(fontSize: 12)),
         ],

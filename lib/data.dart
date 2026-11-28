@@ -190,11 +190,22 @@ final items = <Item>[
     lt(1.6, 2.1),
     fixed(0, 1.5),
   ),
+  Item(
+    'HbA1c',
+    '당화혈색소(HbA1c)',
+    '혈당',
+    '%',
+    ['5.7 미만', '5.7 이상 ~ 6.5 미만', '6.5 이상'],
+    '최근 약 2~3개월의 평균 혈당을 반영합니다. 성인 선별 참고 범위이며, 판정과 확인 검사는 의료진에게 문의하세요.',
+    lt(5.7, 6.5),
+    fixed(0, 5.7),
+  ),
 ];
 final byName = {for (final i in items) i.name: i};
 const alias = {
   'BMI': '비만 체중 키 체질량',
   '공복혈당': '당뇨 혈당 sugar glucose',
+  'HbA1c': '당화혈색소 당뇨 혈당 A1C',
   '혈색소': '빈혈 헤모글로빈 hemoglobin',
   'HDL': '좋은콜레스테롤',
   'LDL': '나쁜콜레스테롤',
@@ -236,7 +247,8 @@ class Checkup {
 }
 
 List<Rec> mk(List<double> a) => [
-  for (var i = 0; i < items.length; i++) Rec(items[i].name, a[i]),
+  for (var i = 0; i < items.length && i < a.length; i++)
+    Rec(items[i].name, a[i]),
 ];
 String f(double v) =>
     v == v.roundToDouble() ? v.toInt().toString() : v.toString();

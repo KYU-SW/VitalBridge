@@ -15,9 +15,12 @@ class LifestyleHistoryService {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
 
-    final end = includeToday ? today : today.subtract(const Duration(days: 1));
-
-    final start = end.subtract(Duration(days: days - 1));
+    final end = DateTime(
+      today.year,
+      today.month,
+      today.day - (includeToday ? 0 : 1),
+    );
+    final start = DateTime(end.year, end.month, end.day - days + 1);
 
     return _dailyService.loadRecords(start: start, end: end);
   }

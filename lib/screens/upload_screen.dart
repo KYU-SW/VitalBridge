@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../data.dart';
+import '../services/exam_units.dart';
 import '../widgets/common.dart';
 import 'ocr_screen.dart';
 import 'result_screen.dart';
@@ -19,6 +20,10 @@ List<Rec> parseOcrResults(String text) {
     '수축기혈압': RegExp(r'(?:수축기\s*혈압|최고혈압)\s*[:：]?\s*(\d+(?:[.,]\d+)?)'),
     '이완기혈압': RegExp(r'(?:이완기\s*혈압|최저혈압)\s*[:：]?\s*(\d+(?:[.,]\d+)?)'),
     '공복혈당': RegExp(r'(?:공복\s*혈당|공복시\s*혈당)\s*[:：]?\s*(\d+(?:[.,]\d+)?)'),
+    'HbA1c': RegExp(
+      r'(?:당화\s*혈색소(?:\s*\(\s*HbA1c\s*\))?|HbA1c)\s*[:：]?\s*(\d+(?:[.,]\d+)?)',
+      caseSensitive: false,
+    ),
     '혈색소': RegExp(r'(?:혈색소|헤모글로빈)\s*[:：]?\s*(\d+(?:[.,]\d+)?)'),
     '총콜레스테롤': RegExp(r'총\s*콜레스테롤\s*[:：]?\s*(\d+(?:[.,]\d+)?)'),
     '중성지방': RegExp(
@@ -53,12 +58,41 @@ List<Rec> parseOcrResults(String text) {
 
       if (match == null) continue;
 
+      // 당화혈색소와 일반 혈색소는 서로 다른 검사다.
+      if (entry.key == '혈색소' && RegExp(r'당화\s*혈색소').hasMatch(normalized)) {
+        continue;
+      }
+
       final numberText = match.group(1)!.replaceAll(',', '.');
 
       final value = double.tryParse(numberText);
 
-      if (value != null && value.isFinite && value >= 0) {
+      if (value == null || !value.isFinite || value <= 0) continue;
+
+      if (!const {
+        'HbA1c',
+        '공복혈당',
+        '중성지방',
+        '총콜레스테롤',
+        'HDL',
+        'LDL',
+      }.contains(entry.key)) {
         results[entry.key] = value;
+        continue;
+      }
+      final unit =
+          RegExp(
+                r'^\s*(mmol\s*/\s*(?:mol|l)|mg\s*/\s*dl|%(?!p))(?=\s|$|[^a-z])',
+                caseSensitive: false,
+              )
+              .firstMatch(normalized.substring(match.end))
+              ?.group(1)
+              ?.replaceAll(' ', '');
+      if (unit == null && entry.key != 'HbA1c') {
+        results[entry.key] = value;
+      } else if (normalizeExamValue(entry.key, value, unit)
+          case final converted?) {
+        results[entry.key] = converted;
       }
     }
   }

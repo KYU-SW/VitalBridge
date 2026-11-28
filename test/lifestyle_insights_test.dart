@@ -1,0 +1,132 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:health_check_app/data.dart';
+import 'package:health_check_app/services/daily_health_service.dart';
+import 'package:health_check_app/services/exam_units.dart';
+import 'package:health_check_app/services/lifestyle_insights.dart';
+import 'package:health_check_app/services/research_evidence.dart';
+
+void main() {
+  final today = DateTime(2026, 11, 28);
+  final exam = Checkup('test', '2026-11-01', '', [
+    Rec('수축기혈압', 130),
+    Rec('공복혈당', double.nan),
+  ]);
+  final week = [
+    for (var day = 14; day >= 1; day--)
+      DailyHealthRecord(
+        date: DateTime(2026, 11, today.day - day),
+        steps: 5000,
+        sleepMinutes: 390,
+        moderateMinutes: 10,
+        vigorousMinutes: 0,
+      ),
+  ];
+
+  test('converts explicit units and rejects missing or invalid values', () {
+    expect(normalizeExamValue('공복혈당', 5, 'mmol/L'), 90);
+    expect(normalizeExamValue('공복혈당', 90, 'mg/dL'), 90);
+    expect(normalizeExamValue('HbA1c', 48, 'mmol/mol'), closeTo(6.54304, 1e-6));
+    expect(normalizeExamValue('공복혈당', 5, null), isNull);
+    expect(normalizeExamValue('공복혈당', -5, 'mg/dL'), isNull);
+  });
+
+  test('uses both data sources and keeps future individual results null', () {
+    final result = LifestyleInsights.fromRecords(
+      checkups: [exam],
+      records: week,
+      today: today,
+      male: true,
+      exerciseDataVerified: true,
+      canIncreaseActivity: true,
+    );
+    expect(result.measurements.map((item) => item.n), ['수축기혈압']);
+    expect(result.averageSteps, 5000);
+    expect(result.suggestMoreSleep, isTrue);
+    expect(result.activityGoal, 85);
+    expect(result.futureExamValue, isNull);
+  });
+
+  test('no exam means no personalized recommendation', () {
+    final result = LifestyleInsights.fromRecords(
+      checkups: [],
+      records: week,
+      today: today,
+      male: true,
+    );
+    expect(result.checkup, isNull);
+    expect(result.suggestMoreSleep, isFalse);
+    expect(result.activityGoal, isNull);
+    expect(result.futureExamValue, isNull);
+  });
+
+  test('insufficient records and duplicate dates do not generate averages', () {
+    final result = LifestyleInsights.fromRecords(
+      checkups: [exam],
+      records: [...week.take(10), week.first],
+      today: today,
+      male: true,
+    );
+    expect(result.averageSteps, isNull);
+    expect(result.averageSleep, isNull);
+    expect(result.activityGoal, isNull);
+  });
+
+  test('no watch records leaves lifestyle metrics unavailable', () {
+    final result = LifestyleInsights.fromRecords(
+      checkups: [exam],
+      records: [],
+      today: today,
+      male: true,
+    );
+    expect(result.averageSteps, isNull);
+    expect(result.averageSleep, isNull);
+    expect(result.weeklyExercise, isNull);
+  });
+
+  test('compares study groups without rounding intermediate effects', () {
+    final forward = compareStudyStepGroups(5000, 7000)!;
+    expect(forward.first.value, closeTo(-0.1061168, 1e-8));
+    expect(forward[1].value, closeTo(-7.0856, 1e-8));
+    expect(forward.last.value, closeTo(2.62956, 1e-8));
+    final reverse = compareStudyStepGroups(7000, 5000)!;
+    expect(reverse.first.low, closeTo(-forward.first.high, 1e-8));
+    expect(reverse.first.high, closeTo(-forward.first.low, 1e-8));
+    expect(compareStudyStepGroups(1127, 7000), isNull);
+    expect(compareStudyStepGroups(5000, 10001), isNull);
+  });
+
+  test('liver findings prompt consultation ahead of exercise increases', () {
+    final liver = Checkup('liver', '2026-11-02', '', [
+      Rec('ALT', 45),
+      Rec('수축기혈압', 130),
+    ]);
+    final result = LifestyleInsights.fromRecords(
+      checkups: [liver],
+      records: week,
+      today: today,
+      male: true,
+      exerciseDataVerified: true,
+      canIncreaseActivity: true,
+    );
+    expect(result.liverItems, ['ALT']);
+    expect(result.activityGoal, isNull);
+    expect(result.walkingGoal, isNull);
+  });
+
+  test('a steps goal requires a qualifying exam and explicit agreement', () {
+    final rising = [
+      for (var i = 0; i < week.length; i++)
+        DailyHealthRecord(date: week[i].date, steps: (i + 1) * 500),
+    ];
+    LifestyleInsights calculate(bool agrees) => LifestyleInsights.fromRecords(
+      checkups: [exam],
+      records: rising,
+      today: today,
+      male: true,
+      canIncreaseActivity: agrees,
+    );
+    expect(calculate(false).walkingGoal, isNull);
+    expect(calculate(true).walkingGoal, 5500);
+    expect(calculate(true).activityGoal, isNull);
+  });
+}
