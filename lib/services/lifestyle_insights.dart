@@ -47,6 +47,46 @@ class LifestyleInsights {
   bool get suggestMoreSleep =>
       measurements.isNotEmpty && averageSleep != null && averageSleep! < 420;
 
+  bool get prioritizeConsultation => needsConsultation || liverItems.isNotEmpty;
+
+  ({String title, String detail}) get primaryAction {
+    if (prioritizeConsultation) {
+      return (
+        title: '검진 결과를 먼저 상담해 보세요',
+        detail: '결과지를 가지고 의료진과 상담하고, 운동을 늘리기 전에 안전한 범위를 확인해 보세요.',
+      );
+    }
+    if (activityGoal case final minutes?) {
+      return (
+        title: '이번 주에 중강도 활동을 $minutes분 해보세요',
+        detail: '빠르게 걷는 시간을 며칠에 나눠 실천해 보세요.',
+      );
+    }
+    if (walkingGoal case final steps?) {
+      return (
+        title: '이번 주에는 하루 $steps보를 목표로 해보세요',
+        detail: '평소 걷는 길에 짧은 산책을 더해 보세요. 최근 걸음 기록으로 정한 목표예요.',
+      );
+    }
+    if (suggestMoreSleep) {
+      return (
+        title: '오늘은 15~30분 일찍 잠자리에 들어 보세요',
+        detail: '평소보다 일찍 잠자리에 들도록 오늘 저녁에 알람을 맞춰 보세요.',
+      );
+    }
+    if (activityRelatedItems.isNotEmpty) {
+      return (
+        title: '식사 뒤 가볍게 걸어 보세요',
+        detail:
+            '걷기 제한이 없는 성인이라면 편한 속도로 짧게 산책해 보세요. 기록이 쌓이면 걸음 수 목표도 확인할 수 있어요.',
+      );
+    }
+    return (
+      title: '오늘 잠자리에 들 시간과 내일 일어날 시간을 정해 보세요',
+      detail: '매일 비슷한 시간에 자고 일어나는 것부터 시작해 보세요.',
+    );
+  }
+
   int? get walkingGoal {
     final current = averageSteps;
     final baseline = stepBaseline;

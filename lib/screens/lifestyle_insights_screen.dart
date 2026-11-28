@@ -98,50 +98,33 @@ class _LifestyleInsightsScreenState extends State<LifestyleInsightsScreen> {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              _card('이렇게 실천해 보세요', [
-                if (insights.checkup case final exam?)
-                  Text('최근 검진일 ${exam.date}'),
-                if (insights.needsConsultation)
-                  const Text(
-                    '검진 결과지를 가지고 의료진과 상담하고, 운동량을 늘리기 전에 안전한 활동 범위를 확인하세요.',
-                  ),
-                if (insights.liverItems.isNotEmpty) ...[
-                  Text('결과지에서 확인할 간 수치  ${insights.liverItems.join(', ')}'),
-                  const Text('검진 결과지를 가지고 의료진과 상담해 보세요.'),
-                ],
-                if (insights.activityRelatedItems.isNotEmpty) ...[
+              _card('오늘 해볼 행동', [
+                Text(
+                  insights.primaryAction.title,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                Text(insights.primaryAction.detail),
+                if (insights.prioritizeConsultation ||
+                    insights.activityRelatedItems.isNotEmpty)
                   Text(
-                    '검진에서 확인할 항목  ${insights.activityRelatedItems.join(', ')}',
+                    '검진에서 확인할 항목  ${[...insights.activityRelatedItems, ...insights.liverItems].join(', ')}',
                   ),
-                  if (!insights.needsConsultation &&
-                      insights.liverItems.isEmpty &&
-                      (insights.stepBaseline != null ||
-                          insights.weeklyExercise != null))
-                    CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('성인이며 운동 제한이나 안전상 우려가 없어요'),
-                      value: _canIncreaseActivity,
-                      onChanged: (value) =>
-                          setState(() => _canIncreaseActivity = value ?? false),
-                    ),
-                  if (insights.activityGoal case final goal?)
-                    Text('이번 주에는 빠르게 걷기 등 중강도 활동을 주 $goal분 목표로 나누어 실천해 보세요.')
-                  else if (insights.walkingGoal case final goal?)
-                    Text(
-                      '이번 주에는 평소 걷는 경로에 짧은 산책을 더해 하루 $goal보를 시도해 보세요. 최근 걸음 기록을 바탕으로 정한 목표예요.',
-                    )
-                  else if (insights.averageSteps == null &&
-                      !insights.needsConsultation &&
-                      insights.liverItems.isEmpty)
-                    const Text('걸음 기록이 충분해지면 산책 목표를 제안할 수 있어요.'),
-                ],
-                if (insights.suggestMoreSleep) ...[
-                  const Text('이번 주에는 평소보다 15~30분 일찍 잠자리에 들어 보세요.'),
-                ],
-                if (insights.activityRelatedItems.isEmpty &&
-                    insights.liverItems.isEmpty &&
-                    !insights.suggestMoreSleep)
-                  const Text('오늘은 새로 제안할 생활습관이 없어요.'),
+                if (!insights.prioritizeConsultation &&
+                    insights.activityRelatedItems.isNotEmpty &&
+                    (insights.stepBaseline != null ||
+                        insights.weeklyExercise != null))
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('성인이며 운동에 제한이 없어요'),
+                    value: _canIncreaseActivity,
+                    onChanged: (value) =>
+                        setState(() => _canIncreaseActivity = value ?? false),
+                  ),
+                if (!insights.prioritizeConsultation &&
+                    insights.suggestMoreSleep &&
+                    (insights.walkingGoal != null ||
+                        insights.activityGoal != null))
+                  const Text('수면도 챙겨 보세요. 오늘은 15~30분 일찍 잠자리에 들어 보세요.'),
               ]),
               _card('내 검진값 변화', [
                 const Text('OCR이나 직접 입력으로 저장한 검진값을 항목별 날짜 그래프로 확인해요.'),

@@ -182,4 +182,27 @@ void main() {
     expect(evaluate(140).walkingGoal, isNull);
     expect(evaluate(140).needsConsultation, isTrue);
   });
+
+  test('suggests a concrete action while steps are missing', () {
+    final result = LifestyleInsights.fromRecords(
+      checkups: [exam],
+      records: [],
+      today: today,
+      male: true,
+    );
+    expect(result.walkingGoal, isNull);
+    expect(result.primaryAction.title, '식사 뒤 가볍게 걸어 보세요');
+  });
+
+  test('prioritizes consultation over a walk when an exam needs review', () {
+    final result = LifestyleInsights.fromRecords(
+      checkups: [
+        Checkup('test', '2026-11-01', '', [Rec('ALT', 45)]),
+      ],
+      records: week,
+      today: today,
+      male: true,
+    );
+    expect(result.primaryAction.title, '검진 결과를 먼저 상담해 보세요');
+  });
 }
