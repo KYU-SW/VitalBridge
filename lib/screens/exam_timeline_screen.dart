@@ -12,7 +12,7 @@ class ExamTimelineScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('기능 2 · 검진값 그래프')),
+    appBar: AppBar(title: const Text('내 검진값 변화')),
     body: ListenableBuilder(
       listenable: app,
       builder: (context, _) => ExamTimeline(
@@ -152,17 +152,15 @@ class _ExamChart extends StatelessWidget {
               ),
             if (outcome != null)
               ExpansionTile(
-                title: const Text('논문 속 비교군·개선군 보기'),
+                title: const Text('생활습관에 따른 연구 결과 보기'),
                 tilePadding: EdgeInsets.zero,
                 expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text(
-                    'Look AHEAD · 제2형 당뇨병이 있고 과체중 또는 비만인 성인의 연구 집단 평균이에요. 두 집단 모두 지원을 받았어요. 연구 수치는 개인 그래프에 적용하지 않아요.',
+                    '제2형 당뇨병이 있는 과체중·비만 성인을 1년 동안 살펴본 결과예요. 개선 프로그램에는 식사 조절, 운동, 행동 지원이 포함됐어요. 내 검진값의 예측은 아니에요.',
                   ),
                   const SizedBox(height: 8),
                   LookAheadChart(outcome: outcome),
-                  const SizedBox(height: 8),
-                  const SelectableText('Look AHEAD 연구 표 2\n$lookAheadSource'),
                 ],
               ),
           ],

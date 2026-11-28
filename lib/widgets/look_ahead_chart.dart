@@ -11,208 +11,134 @@ class LookAheadChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final values = [
-      outcome.control.baseline,
-      outcome.control.yearOne,
-      outcome.intervention.baseline,
-      outcome.intervention.yearOne,
-    ];
-    final step = outcome.unit == '%' ? 0.2 : 5.0;
-    final lower = (values.reduce(math.min) / step).floor() * step;
-    final upper = (values.reduce(math.max) / step).ceil() * step;
-    final colors = Theme.of(context).colorScheme;
-    final control = _GroupChart(
-      title: '비교군',
-      subtitle: '당뇨병 교육·지원',
-      points: outcome.control,
-      unit: outcome.unit,
-      lower: lower,
-      upper: upper,
-      color: colors.secondary,
-    );
-    final intervention = _GroupChart(
-      title: '개선군',
-      subtitle: '식사 조절·운동·행동 지원',
-      points: outcome.intervention,
-      unit: outcome.unit,
-      lower: lower,
-      upper: upper,
-      color: colors.primary,
-    );
+    final theme = Theme.of(context);
+    final controlColor = theme.colorScheme.secondary;
+    final interventionColor = theme.colorScheme.primary;
+    final control = outcome.control.yearOne - outcome.control.baseline;
+    final intervention =
+        outcome.intervention.yearOne - outcome.intervention.baseline;
+    final scale = math.max(control.abs(), intervention.abs()) * 1.25;
+    final changeUnit = outcome.unit == '%' ? '%p' : outcome.unit;
+    String change(double value) {
+      final decimals = outcome.unit == '%' ? 2 : 1;
+      return '${value > 0 ? '+' : ''}${value.toStringAsFixed(decimals)} $changeUnit';
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        LayoutBuilder(
-          builder: (context, constraints) {
-            if (constraints.maxWidth < 540) {
-              return Column(
-                children: [control, const SizedBox(height: 8), intervention],
-              );
-            }
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: control),
-                const SizedBox(width: 8),
-                Expanded(child: intervention),
-              ],
-            );
-          },
+        Text('시작할 때보다 얼마나 달라졌을까?', style: theme.textTheme.titleSmall),
+        const Text('두 그룹 모두 시작값을 0으로 맞춰, 1년 동안 달라진 양을 비교해요.'),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 124,
+          child: ExcludeSemantics(
+            child: CustomPaint(
+              painter: _BranchPainter(
+                control: control / scale,
+                intervention: intervention / scale,
+                controlColor: controlColor,
+                interventionColor: interventionColor,
+                grid: theme.colorScheme.outline,
+              ),
+            ),
+          ),
         ),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 10),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [Text('시작 · 0'), Text('1년 후')],
+          ),
+        ),
+        const SizedBox(height: 8),
+        _legend('기본 교육·지원', change(control), controlColor, dashed: true),
+        const SizedBox(height: 4),
+        _legend('생활습관 개선 프로그램', change(intervention), interventionColor),
         if (outcome.marker == 'LDL')
           const Padding(
             padding: EdgeInsets.only(top: 8),
-            child: Text('LDL 변화량의 집단 간 차이는 통계적으로 유의하지 않았어요(p=0.49).'),
+            child: Text('이 연구에서 LDL은 두 그룹 모두 비슷하게 줄었어요.'),
           ),
       ],
     );
   }
+
+  Widget _legend(
+    String label,
+    String value,
+    Color color, {
+    bool dashed = false,
+  }) => Row(
+    children: [
+      Icon(
+        dashed ? Icons.more_horiz : Icons.horizontal_rule,
+        color: color,
+        size: 18,
+      ),
+      const SizedBox(width: 6),
+      Expanded(child: Text(label)),
+      Text(value),
+    ],
+  );
 }
 
-class _GroupChart extends StatelessWidget {
-  const _GroupChart({
-    required this.title,
-    required this.subtitle,
-    required this.points,
-    required this.unit,
-    required this.lower,
-    required this.upper,
-    required this.color,
-  });
-
-  final String title;
-  final String subtitle;
-  final TrialMeasurements points;
-  final String unit;
-  final double lower;
-  final double upper;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final decimals = unit == '%' ? 2 : 1;
-    String number(double value) => value.toStringAsFixed(decimals);
-
-    Widget endpoint(String time, double value) => Expanded(
-      child: Column(
-        children: [
-          Text(time, style: theme.textTheme.labelMedium),
-          Text('${number(value)} $unit', style: theme.textTheme.titleSmall),
-        ],
-      ),
-    );
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              title,
-              style: theme.textTheme.titleMedium?.copyWith(color: color),
-            ),
-            Text(subtitle, style: theme.textTheme.bodySmall),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 104,
-              child: ExcludeSemantics(
-                child: Row(
-                  children: [
-                    Column(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(number(upper), style: theme.textTheme.labelSmall),
-                        Text(
-                          number((lower + upper) / 2),
-                          style: theme.textTheme.labelSmall,
-                        ),
-                        Text(number(lower), style: theme.textTheme.labelSmall),
-                      ],
-                    ),
-                    const SizedBox(width: 5),
-                    Expanded(
-                      child: CustomPaint(
-                        painter: _EndpointsPainter(
-                          baseline: (points.baseline - lower) / (upper - lower),
-                          yearOne: (points.yearOne - lower) / (upper - lower),
-                          color: color,
-                          grid: theme.colorScheme.outlineVariant,
-                        ),
-                        child: const SizedBox.expand(),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(left: 32, top: 4),
-              child: Row(
-                children: [
-                  endpoint('시작', points.baseline),
-                  endpoint('1년 후', points.yearOne),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _EndpointsPainter extends CustomPainter {
-  const _EndpointsPainter({
-    required this.baseline,
-    required this.yearOne,
-    required this.color,
+class _BranchPainter extends CustomPainter {
+  const _BranchPainter({
+    required this.control,
+    required this.intervention,
+    required this.controlColor,
+    required this.interventionColor,
     required this.grid,
   });
 
-  final double baseline;
-  final double yearOne;
-  final Color color;
+  final double control;
+  final double intervention;
+  final Color controlColor;
+  final Color interventionColor;
   final Color grid;
 
   @override
   void paint(Canvas canvas, Size size) {
-    const inset = 8.0;
-    final height = size.height - 2 * inset;
-    for (var tick = 0; tick <= 2; tick++) {
-      final y = inset + height * tick / 2;
+    final middle = size.height / 2;
+    final start = Offset(12, middle);
+    final endX = size.width - 12;
+    final controlEnd = Offset(endX, middle - control * (middle - 8));
+    final interventionEnd = Offset(endX, middle - intervention * (middle - 8));
+    canvas.drawLine(
+      start,
+      Offset(endX, middle),
+      Paint()..color = grid.withAlpha(120),
+    );
+    final improvedPaint = Paint()
+      ..color = interventionColor
+      ..strokeWidth = 2.5;
+    canvas.drawLine(start, interventionEnd, improvedPaint);
+
+    final comparisonPaint = Paint()
+      ..color = controlColor
+      ..strokeWidth = 2;
+    for (var i = 0; i < 14; i++) {
       canvas.drawLine(
-        Offset(0, y),
-        Offset(size.width, y),
-        Paint()..color = grid,
+        Offset.lerp(start, controlEnd, i / 14)!,
+        Offset.lerp(start, controlEnd, (i + .55) / 14)!,
+        comparisonPaint,
       );
     }
-    final start = Offset(size.width * .25, inset + height * (1 - baseline));
-    final end = Offset(size.width * .75, inset + height * (1 - yearOne));
-    final connector = Paint()
-      ..color = color
-      ..strokeWidth = 1.5;
-    for (var i = 0; i < 12; i++) {
-      canvas.drawLine(
-        Offset.lerp(start, end, i / 12)!,
-        Offset.lerp(start, end, (i + .55) / 12)!,
-        connector,
-      );
-    }
-    canvas.drawCircle(start, 5, Paint()..color = color);
-    canvas.drawCircle(end, 5, Paint()..color = color);
+    canvas.drawCircle(start, 4, Paint()..color = grid);
+    canvas.drawCircle(interventionEnd, 4, improvedPaint);
+    canvas.drawCircle(
+      controlEnd,
+      5,
+      comparisonPaint..style = PaintingStyle.stroke,
+    );
   }
 
   @override
-  bool shouldRepaint(covariant _EndpointsPainter oldDelegate) =>
-      oldDelegate.baseline != baseline ||
-      oldDelegate.yearOne != yearOne ||
-      oldDelegate.color != color ||
+  bool shouldRepaint(covariant _BranchPainter oldDelegate) =>
+      oldDelegate.control != control ||
+      oldDelegate.intervention != intervention ||
+      oldDelegate.controlColor != controlColor ||
+      oldDelegate.interventionColor != interventionColor ||
       oldDelegate.grid != grid;
 }

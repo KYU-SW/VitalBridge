@@ -14,12 +14,12 @@ void main() {
         ),
       ),
     );
-    expect(find.text('시작'), findsNWidgets(2));
-    expect(find.text('1년 후'), findsNWidgets(2));
-    expect(find.text('7.29 %'), findsOneWidget);
-    expect(find.text('7.15 %'), findsOneWidget);
-    expect(find.text('7.25 %'), findsOneWidget);
-    expect(find.text('6.61 %'), findsOneWidget);
+    expect(find.text('시작 · 0'), findsOneWidget);
+    expect(find.text('1년 후'), findsOneWidget);
+    expect(find.text('기본 교육·지원'), findsOneWidget);
+    expect(find.text('생활습관 개선 프로그램'), findsOneWidget);
+    expect(find.text('-0.14 %p'), findsOneWidget);
+    expect(find.text('-0.64 %p'), findsOneWidget);
   });
 
   testWidgets('shows the reported LDL result without assuming a benefit', (
@@ -36,8 +36,8 @@ void main() {
         ),
       ),
     );
-    expect(find.text('106.7 mg/dL'), findsOneWidget);
-    expect(find.text('107.0 mg/dL'), findsOneWidget);
-    expect(find.textContaining('p=0.49'), findsOneWidget);
+    expect(find.text('-5.7 mg/dL'), findsOneWidget);
+    expect(find.text('-5.2 mg/dL'), findsOneWidget);
+    expect(find.textContaining('두 그룹 모두 비슷하게'), findsOneWidget);
   });
 }

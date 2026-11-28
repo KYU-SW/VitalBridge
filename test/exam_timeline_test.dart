@@ -71,11 +71,11 @@ void main() {
     expect(find.text('2026-11-27'), findsOneWidget);
     expect(find.text('최근 98 mg/dL'), findsOneWidget);
     expect(find.textContaining('0.9 mg/dL · 검진값 1개'), findsOneWidget);
-    expect(find.text('비교군'), findsNothing);
-    await tester.tap(find.text('논문 속 비교군·개선군 보기'));
+    expect(find.text('기본 교육·지원'), findsNothing);
+    await tester.tap(find.text('생활습관에 따른 연구 결과 보기'));
     await tester.pumpAndSettle();
-    expect(find.text('비교군'), findsOneWidget);
-    expect(find.text('개선군'), findsOneWidget);
+    expect(find.text('기본 교육·지원'), findsOneWidget);
+    expect(find.text('생활습관 개선 프로그램'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
