@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:health_check_app/widgets/look_ahead_chart.dart';
+import 'package:health_check_app/services/research_evidence.dart';
 
 void main() {
   testWidgets('shows both cohorts at baseline and year one', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(body: SingleChildScrollView(child: LookAheadChart())),
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: LookAheadChart(outcome: lookAheadOutcomes.first),
+          ),
+        ),
       ),
     );
     expect(find.text('시작'), findsNWidgets(2));
@@ -21,10 +26,12 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      const MaterialApp(
+      MaterialApp(
         home: Scaffold(
           body: SingleChildScrollView(
-            child: LookAheadChart(initialMarker: 'LDL'),
+            child: LookAheadChart(
+              outcome: lookAheadOutcomes.singleWhere((r) => r.marker == 'LDL'),
+            ),
           ),
         ),
       ),

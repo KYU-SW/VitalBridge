@@ -4,25 +4,13 @@ import 'package:flutter/material.dart';
 
 import '../services/research_evidence.dart';
 
-class LookAheadChart extends StatefulWidget {
-  const LookAheadChart({super.key, this.initialMarker});
+class LookAheadChart extends StatelessWidget {
+  const LookAheadChart({super.key, required this.outcome});
 
-  final String? initialMarker;
-
-  @override
-  State<LookAheadChart> createState() => _LookAheadChartState();
-}
-
-class _LookAheadChartState extends State<LookAheadChart> {
-  late LookAheadOutcome _outcome =
-      lookAheadOutcomes
-          .where((result) => result.marker == widget.initialMarker)
-          .firstOrNull ??
-      lookAheadOutcomes.first;
+  final LookAheadOutcome outcome;
 
   @override
   Widget build(BuildContext context) {
-    final outcome = _outcome;
     final values = [
       outcome.control.baseline,
       outcome.control.yearOne,
@@ -54,19 +42,6 @@ class _LookAheadChartState extends State<LookAheadChart> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DropdownButtonFormField<LookAheadOutcome>(
-          initialValue: outcome,
-          decoration: const InputDecoration(labelText: '비교할 검진 항목'),
-          isExpanded: true,
-          items: [
-            for (final result in lookAheadOutcomes)
-              DropdownMenuItem(value: result, child: Text(result.marker)),
-          ],
-          onChanged: (result) {
-            if (result != null) setState(() => _outcome = result);
-          },
-        ),
-        const SizedBox(height: 12),
         LayoutBuilder(
           builder: (context, constraints) {
             if (constraints.maxWidth < 540) {

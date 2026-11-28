@@ -7,7 +7,7 @@ import '../services/health_service.dart';
 import '../services/lifestyle_history_service.dart';
 import '../services/lifestyle_insights.dart';
 import '../services/research_evidence.dart';
-import '../widgets/look_ahead_chart.dart';
+import 'exam_timeline_screen.dart';
 
 class LifestyleInsightsScreen extends StatefulWidget {
   const LifestyleInsightsScreen({super.key});
@@ -190,31 +190,16 @@ class _LifestyleInsightsScreenState extends State<LifestyleInsightsScreen> {
                     !insights.suggestMoreSleep)
                   const Text('현재 기록으로 제시할 맞춤 행동이 없습니다.'),
               ]),
-              _card('기능 2 · 1년 후 연구 비교', [
-                const Text(
-                  'Look AHEAD · 제2형 당뇨병이 있으며 과체중 또는 비만인 45~74세 성인 5,145명',
-                ),
-                const Text(
-                  '중재군은 식사 조절과 주 175분 신체활동을 목표로 행동 지원을 받았습니다. 비교군은 당뇨병 교육·지원 모임에 참여했습니다.',
-                ),
-                const Text(
-                  '그래프는 연구 집단의 평균이에요. 비교군도 교육과 지원을 받았고, 내 다음 검진값은 위 실측값으로 예측하지 않아요.',
-                ),
-                LookAheadChart(
-                  initialMarker: insights.measurements
-                      .map((rec) => rec.n)
-                      .where(
-                        (name) => lookAheadOutcomes.any(
-                          (result) => result.marker == name,
-                        ),
-                      )
-                      .firstOrNull,
-                ),
-                const Text(
-                  '두 그래프는 같은 눈금을 써요. 점은 실제 측정 시점이며 점선은 두 점을 연결한 표시예요.',
-                ),
-                const SelectableText(
-                  'Look AHEAD Research Group (2007), 표 2\n$lookAheadSource',
+              _card('기능 2 · 내 검진값 그래프', [
+                const Text('OCR이나 직접 입력으로 저장한 검진값을 항목별 날짜 그래프로 확인해요.'),
+                FilledButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const ExamTimelineScreen(),
+                    ),
+                  ),
+                  icon: const Icon(Icons.show_chart),
+                  label: const Text('항목별 그래프 보기'),
                 ),
               ]),
               _card('걸음 수가 다른 연구 집단 비교', [

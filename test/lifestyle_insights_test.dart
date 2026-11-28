@@ -158,4 +158,28 @@ void main() {
     expect(result.validStepDays, 1);
     expect(result.averageSteps, isNull);
   });
+
+  test('the same step history produces different guidance by exam status', () {
+    final rising = [
+      for (var i = 0; i < week.length; i++)
+        DailyHealthRecord(date: week[i].date, steps: (i + 1) * 500),
+    ];
+    LifestyleInsights evaluate(double pressure) =>
+        LifestyleInsights.fromRecords(
+          checkups: [
+            Checkup('synthetic', '2026-11-01', '', [Rec('수축기혈압', pressure)]),
+          ],
+          records: rising,
+          today: today,
+          male: true,
+          canIncreaseActivity: true,
+        );
+    expect(evaluate(118).activityRelatedItems, isEmpty);
+    expect(evaluate(118).walkingGoal, isNull);
+    expect(evaluate(130).averageSteps, 3750);
+    expect(evaluate(130).activityRelatedItems, ['수축기혈압']);
+    expect(evaluate(130).walkingGoal, 5500);
+    expect(evaluate(140).walkingGoal, isNull);
+    expect(evaluate(140).needsConsultation, isTrue);
+  });
 }
