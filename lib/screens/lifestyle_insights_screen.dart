@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -9,6 +7,7 @@ import '../services/health_service.dart';
 import '../services/lifestyle_history_service.dart';
 import '../services/lifestyle_insights.dart';
 import '../services/research_evidence.dart';
+import '../widgets/look_ahead_chart.dart';
 
 class LifestyleInsightsScreen extends StatefulWidget {
   const LifestyleInsightsScreen({super.key});
@@ -141,7 +140,10 @@ class _LifestyleInsightsScreenState extends State<LifestyleInsightsScreen> {
                 if (insights.weeklyExercise == null)
                   const Text('강도별 운동 기록이 검증되면 주간 운동량을 표시합니다.'),
               ]),
-              _card('실천할 생활습관', [
+              _card('기능 1 · 실천할 생활습관', [
+                const Text(
+                  '검진값은 확인할 건강 항목을 찾는 데 쓰고, 최근 걸음 수와 수면은 실천 가능한 행동을 고르는 데 써요.',
+                ),
                 if (insights.needsConsultation)
                   const Text(
                     '검진 결과지를 가지고 의료진과 상담하고, 운동량을 늘리기 전에 안전한 활동 범위를 확인하세요.',
@@ -188,16 +190,29 @@ class _LifestyleInsightsScreenState extends State<LifestyleInsightsScreen> {
                     !insights.suggestMoreSleep)
                   const Text('현재 기록으로 제시할 맞춤 행동이 없습니다.'),
               ]),
-              _card('연구에서 관찰한 1년 변화', [
+              _card('기능 2 · 1년 후 연구 비교', [
                 const Text(
                   'Look AHEAD · 제2형 당뇨병이 있으며 과체중 또는 비만인 45~74세 성인 5,145명',
                 ),
                 const Text(
                   '중재군은 식사 조절과 주 175분 신체활동을 목표로 행동 지원을 받았습니다. 비교군은 당뇨병 교육·지원 모임에 참여했습니다.',
                 ),
-                const Text('아래 값은 연구 참가자의 평균 변화입니다. 개인별 결과는 다를 수 있습니다.'),
-                for (final change in lookAheadChanges)
-                  _StudyBars(change: change),
+                const Text(
+                  '그래프는 연구 집단의 평균이에요. 비교군도 교육과 지원을 받았고, 내 다음 검진값은 위 실측값으로 예측하지 않아요.',
+                ),
+                LookAheadChart(
+                  initialMarker: insights.measurements
+                      .map((rec) => rec.n)
+                      .where(
+                        (name) => lookAheadOutcomes.any(
+                          (result) => result.marker == name,
+                        ),
+                      )
+                      .firstOrNull,
+                ),
+                const Text(
+                  '두 그래프는 같은 눈금을 써요. 점은 실제 측정 시점이며 점선은 두 점을 연결한 표시예요.',
+                ),
                 const SelectableText(
                   'Look AHEAD Research Group (2007), 표 2\n$lookAheadSource',
                 ),
@@ -297,45 +312,6 @@ class _LifestyleInsightsScreenState extends State<LifestyleInsightsScreen> {
           for (final child in children) ...[const SizedBox(height: 8), child],
         ],
       ),
-    ),
-  );
-}
-
-class _StudyBars extends StatelessWidget {
-  final StudyChange change;
-  const _StudyBars({required this.change});
-
-  @override
-  Widget build(BuildContext context) {
-    final scale = math.max(change.intervention.abs(), change.control.abs());
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(change.name, style: Theme.of(context).textTheme.titleSmall),
-        _bar('중재군', change.intervention, scale, kPri),
-        _bar(
-          '비교군',
-          change.control,
-          scale,
-          Theme.of(context).colorScheme.secondary,
-        ),
-      ],
-    );
-  }
-
-  Widget _bar(String label, double value, double scale, Color color) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text('$label  ${value > 0 ? '+' : ''}${f(value)} ${change.unit}'),
-        LinearProgressIndicator(
-          value: value.abs() / scale,
-          color: color,
-          minHeight: 6,
-          semanticsLabel: '$label 변화량의 크기',
-        ),
-      ],
     ),
   );
 }

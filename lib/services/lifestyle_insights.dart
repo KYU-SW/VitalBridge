@@ -6,23 +6,6 @@ import 'lifestyle_history_service.dart';
 
 const activitySource = 'https://www.who.int/publications/i/item/9789240014886';
 const sleepSource = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4434546/';
-const lookAheadSource = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC2665929/';
-
-typedef StudyChange = ({
-  String name,
-  String unit,
-  double intervention,
-  double control,
-});
-
-const lookAheadChanges = <StudyChange>[
-  (name: '공복혈당', unit: 'mg/dL', intervention: -21.5, control: -7.2),
-  (name: 'HbA1c', unit: '%p', intervention: -0.64, control: -0.14),
-  (name: '수축기혈압', unit: 'mmHg', intervention: -6.8, control: -2.8),
-  (name: '이완기혈압', unit: 'mmHg', intervention: -3.0, control: -1.8),
-  (name: 'HDL', unit: 'mg/dL', intervention: 3.4, control: 1.4),
-  (name: '중성지방', unit: 'mg/dL', intervention: -30.3, control: -14.6),
-];
 
 class LifestyleInsights {
   final Checkup? checkup;

@@ -72,3 +72,59 @@ const exerciseLiver = <StudyEstimate>[
   (marker: 'ALT', unit: 'U/L', value: -5.27, low: -8.84, high: -1.70),
   (marker: 'AST', unit: 'U/L', value: -4.93, low: -7.94, high: -1.91),
 ];
+
+const lookAheadSource = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC2665929/';
+
+typedef TrialMeasurements = ({double baseline, double yearOne});
+typedef LookAheadOutcome = ({
+  String marker,
+  String unit,
+  TrialMeasurements control,
+  TrialMeasurements intervention,
+});
+
+// Published cohort means at the two measured visits, Look AHEAD Table 2.
+const lookAheadOutcomes = <LookAheadOutcome>[
+  (
+    marker: 'HbA1c',
+    unit: '%',
+    control: (baseline: 7.29, yearOne: 7.15),
+    intervention: (baseline: 7.25, yearOne: 6.61),
+  ),
+  (
+    marker: '공복혈당',
+    unit: 'mg/dL',
+    control: (baseline: 153.6, yearOne: 146.4),
+    intervention: (baseline: 151.9, yearOne: 130.4),
+  ),
+  (
+    marker: '수축기혈압',
+    unit: 'mmHg',
+    control: (baseline: 129.4, yearOne: 126.6),
+    intervention: (baseline: 128.2, yearOne: 121.4),
+  ),
+  (
+    marker: '이완기혈압',
+    unit: 'mmHg',
+    control: (baseline: 70.4, yearOne: 68.6),
+    intervention: (baseline: 69.9, yearOne: 67.0),
+  ),
+  (
+    marker: 'HDL',
+    unit: 'mg/dL',
+    control: (baseline: 43.6, yearOne: 44.9),
+    intervention: (baseline: 43.5, yearOne: 46.9),
+  ),
+  (
+    marker: 'LDL',
+    unit: 'mg/dL',
+    control: (baseline: 112.4, yearOne: 106.7),
+    intervention: (baseline: 112.2, yearOne: 107.0),
+  ),
+  (
+    marker: '중성지방',
+    unit: 'mg/dL',
+    control: (baseline: 180.0, yearOne: 165.4),
+    intervention: (baseline: 182.8, yearOne: 152.5),
+  ),
+];
