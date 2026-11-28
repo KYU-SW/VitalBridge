@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -157,17 +159,17 @@ class AddScreen extends StatelessWidget {
           ),
           const Spacer(),
 
-          // 카메라 촬영
-          SizedBox(
-            width: double.infinity,
-            height: 54,
-            child: FilledButton(
-              onPressed: () => openOcr(c, ImageSource.camera),
-              child: const Text('📷 결과지 촬영'),
+          if (!Platform.isMacOS) ...[
+            SizedBox(
+              width: double.infinity,
+              height: 54,
+              child: FilledButton(
+                onPressed: () => openOcr(c, ImageSource.camera),
+                child: const Text('📷 결과지 촬영'),
+              ),
             ),
-          ),
-
-          const SizedBox(height: 10),
+            const SizedBox(height: 10),
+          ],
 
           // 갤러리 사진 선택
           SizedBox(
@@ -175,7 +177,9 @@ class AddScreen extends StatelessWidget {
             height: 54,
             child: OutlinedButton(
               onPressed: () => openOcr(c, ImageSource.gallery),
-              child: const Text('🖼️ 갤러리에서 사진 선택'),
+              child: Text(
+                Platform.isMacOS ? '🖼️ 사진 파일 선택' : '🖼️ 갤러리에서 사진 선택',
+              ),
             ),
           ),
 

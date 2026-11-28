@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -14,6 +15,8 @@ class OcrScreen extends StatefulWidget {
 }
 
 class _OcrScreenState extends State<OcrScreen> {
+  static const _macOcr = MethodChannel('vitalbridge/text_recognition');
+
   final ImagePicker _imagePicker = ImagePicker();
 
   File? _selectedImage;
@@ -50,31 +53,32 @@ class _OcrScreenState extends State<OcrScreen> {
         _recognizedText = '';
       });
 
-      await _recognizeText(pickedImage.path);
+      await _recognizeText(pickedImage);
     } catch (e) {
       _showMessage('사진을 불러오지 못했습니다: $e');
     }
   }
 
-  // Google ML Kit 한국어 OCR
-  Future<void> _recognizeText(String imagePath) async {
+  Future<void> _recognizeText(XFile image) async {
     if (!mounted) return;
 
     setState(() {
       _isProcessing = true;
     });
 
-    final textRecognizer = TextRecognizer(script: TextRecognitionScript.korean);
-
     try {
-      final inputImage = InputImage.fromFilePath(imagePath);
-
-      final recognizedText = await textRecognizer.processImage(inputImage);
+      final recognizedText = Platform.isMacOS
+          ? await _macOcr.invokeMethod<String>(
+                  'recognize',
+                  await image.readAsBytes(),
+                ) ??
+                ''
+          : await _recognizeOnMobile(image.path);
 
       if (!mounted) return;
 
       setState(() {
-        _recognizedText = recognizedText.text.trim();
+        _recognizedText = recognizedText.trim();
       });
 
       if (_recognizedText.isEmpty) {
@@ -83,16 +87,26 @@ class _OcrScreenState extends State<OcrScreen> {
           '선명한 사진으로 다시 시도해 주세요.',
         );
       }
-    } catch (e) {
-      _showMessage('OCR 인식 중 오류가 발생했습니다: $e');
+    } catch (_) {
+      _showMessage('사진의 글자를 읽지 못했습니다. 다른 사진으로 다시 시도해 주세요.');
     } finally {
-      await textRecognizer.close();
-
       if (mounted) {
         setState(() {
           _isProcessing = false;
         });
       }
+    }
+  }
+
+  Future<String> _recognizeOnMobile(String imagePath) async {
+    final recognizer = TextRecognizer(script: TextRecognitionScript.korean);
+    try {
+      final result = await recognizer.processImage(
+        InputImage.fromFilePath(imagePath),
+      );
+      return result.text;
+    } finally {
+      await recognizer.close();
     }
   }
 
@@ -142,11 +156,12 @@ class _OcrScreenState extends State<OcrScreen> {
                 color: Color(0xFF009688),
               ),
               const SizedBox(height: 12),
-              const Text(
-                '건강검진표를 촬영하거나\n'
-                '사진을 선택해 주세요.',
+              Text(
+                Platform.isMacOS
+                    ? '건강검진표 사진을 선택해 주세요.'
+                    : '건강검진표를 촬영하거나\n사진을 선택해 주세요.',
                 textAlign: TextAlign.center,
-                style: TextStyle(
+                style: const TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
                   height: 1.4,
@@ -157,16 +172,18 @@ class _OcrScreenState extends State<OcrScreen> {
               // 사진 선택 버튼
               Row(
                 children: [
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: _isProcessing
-                          ? null
-                          : () => _selectImage(ImageSource.camera),
-                      icon: const Icon(Icons.camera_alt_outlined),
-                      label: const Text('카메라'),
+                  if (!Platform.isMacOS) ...[
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: _isProcessing
+                            ? null
+                            : () => _selectImage(ImageSource.camera),
+                        icon: const Icon(Icons.camera_alt_outlined),
+                        label: const Text('카메라'),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
+                    const SizedBox(width: 12),
+                  ],
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: _isProcessing
