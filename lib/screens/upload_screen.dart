@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../data.dart';
+import '../services/exam_units.dart';
 import '../widgets/common.dart';
 import 'ocr_screen.dart';
 import 'result_screen.dart';
@@ -19,6 +22,10 @@ List<Rec> parseOcrResults(String text) {
     '수축기혈압': RegExp(r'(?:수축기\s*혈압|최고혈압)\s*[:：]?\s*(\d+(?:[.,]\d+)?)'),
     '이완기혈압': RegExp(r'(?:이완기\s*혈압|최저혈압)\s*[:：]?\s*(\d+(?:[.,]\d+)?)'),
     '공복혈당': RegExp(r'(?:공복\s*혈당|공복시\s*혈당)\s*[:：]?\s*(\d+(?:[.,]\d+)?)'),
+    'HbA1c': RegExp(
+      r'(?:당화\s*혈색소(?:\s*\(\s*HbA1c\s*\))?|HbA1c)\s*[:：]?\s*(\d+(?:[.,]\d+)?)',
+      caseSensitive: false,
+    ),
     '혈색소': RegExp(r'(?:혈색소|헤모글로빈)\s*[:：]?\s*(\d+(?:[.,]\d+)?)'),
     '총콜레스테롤': RegExp(r'총\s*콜레스테롤\s*[:：]?\s*(\d+(?:[.,]\d+)?)'),
     '중성지방': RegExp(
@@ -53,12 +60,37 @@ List<Rec> parseOcrResults(String text) {
 
       if (match == null) continue;
 
-      final numberText = match.group(1)!.replaceAll(',', '.');
+      // 당화혈색소와 일반 혈색소는 서로 다른 검사다.
+      if (entry.key == '혈색소' && RegExp(r'당화\s*혈색소').hasMatch(normalized)) {
+        continue;
+      }
 
-      final value = double.tryParse(numberText);
+      final suffix = normalized.substring(match.end);
+      if (RegExp(r'^\s*[-–—~〜∼]\s*\d').hasMatch(suffix)) continue;
+      final numberText = match.group(1)!;
+      // A single comma followed by three digits is ambiguous in OCR.
+      if (RegExp(r',\d{3}$').hasMatch(numberText)) continue;
+      final value = double.tryParse(numberText.replaceAll(',', '.'));
 
-      if (value != null && value.isFinite && value >= 0) {
+      if (value == null || !value.isFinite || value <= 0) continue;
+
+      if (!const {
+        'HbA1c',
+        '공복혈당',
+        '중성지방',
+        '총콜레스테롤',
+        'HDL',
+        'LDL',
+      }.contains(entry.key)) {
         results[entry.key] = value;
+        continue;
+      }
+      final unit = RegExp(
+        r'^\s*(mmol\s*/\s*(?:mol|l)|mg\s*/\s*dl|%(?!p))(?=\s|$|[^a-z])',
+        caseSensitive: false,
+      ).firstMatch(suffix)?.group(1)?.replaceAll(' ', '');
+      if (normalizeExamValue(entry.key, value, unit) case final converted?) {
+        results[entry.key] = converted;
       }
     }
   }
@@ -89,7 +121,7 @@ class AddScreen extends StatelessWidget {
         const SnackBar(
           content: Text(
             '검사 수치를 자동으로 찾지 못했어요. '
-            '다시 촬영하거나 직접 입력해 주세요.',
+            '사진에서 항목과 단위가 잘 보이도록 다시 찍거나 직접 입력해 주세요.',
           ),
         ),
       );
@@ -123,17 +155,17 @@ class AddScreen extends StatelessWidget {
           ),
           const Spacer(),
 
-          // 카메라 촬영
-          SizedBox(
-            width: double.infinity,
-            height: 54,
-            child: FilledButton(
-              onPressed: () => openOcr(c, ImageSource.camera),
-              child: const Text('📷 결과지 촬영'),
+          if (!Platform.isMacOS) ...[
+            SizedBox(
+              width: double.infinity,
+              height: 54,
+              child: FilledButton(
+                onPressed: () => openOcr(c, ImageSource.camera),
+                child: const Text('📷 결과지 촬영'),
+              ),
             ),
-          ),
-
-          const SizedBox(height: 10),
+            const SizedBox(height: 10),
+          ],
 
           // 갤러리 사진 선택
           SizedBox(
@@ -141,7 +173,9 @@ class AddScreen extends StatelessWidget {
             height: 54,
             child: OutlinedButton(
               onPressed: () => openOcr(c, ImageSource.gallery),
-              child: const Text('🖼️ 갤러리에서 사진 선택'),
+              child: Text(
+                Platform.isMacOS ? '🖼️ 사진 파일 선택' : '🖼️ 갤러리에서 사진 선택',
+              ),
             ),
           ),
 
@@ -227,8 +261,8 @@ class _EntryState extends State<EntryScreen> {
     for (final it in items.where(ctrls.containsKey)) {
       final v = double.tryParse(ctrls[it]!.text);
 
-      if (v == null || !v.isFinite) {
-        toast('${it.name} 값을 올바른 숫자로 입력해 주세요.');
+      if (v == null || normalizeExamValue(it.name, v, it.unit) == null) {
+        toast('${it.name} 값을 0보다 큰 숫자로 입력해 주세요.');
         return;
       }
 

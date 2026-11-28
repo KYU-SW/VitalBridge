@@ -3,6 +3,11 @@ import 'daily_health_service.dart';
 class LifestyleHistoryService {
   final DailyHealthService _dailyService = DailyHealthService();
 
+  static List<DateTime> completedDates(DateTime today, int days) => [
+    for (var offset = days; offset >= 1; offset--)
+      DateTime(today.year, today.month, today.day - offset),
+  ];
+
   // 날짜별 기록 불러오기
   Future<List<DailyHealthRecord>> loadHistory({
     required int days,
@@ -15,9 +20,12 @@ class LifestyleHistoryService {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
 
-    final end = includeToday ? today : today.subtract(const Duration(days: 1));
-
-    final start = end.subtract(Duration(days: days - 1));
+    final end = DateTime(
+      today.year,
+      today.month,
+      today.day - (includeToday ? 0 : 1),
+    );
+    final start = DateTime(end.year, end.month, end.day - days + 1);
 
     return _dailyService.loadRecords(start: start, end: end);
   }
