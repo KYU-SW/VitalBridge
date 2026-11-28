@@ -129,4 +129,33 @@ void main() {
     expect(calculate(true).walkingGoal, 5500);
     expect(calculate(true).activityGoal, isNull);
   });
+
+  test('device totals fill the analysis without adding stored steps', () {
+    final device = {
+      for (final record in week.take(10)) record.date: 3000,
+      today: 99999,
+    };
+    final result = LifestyleInsights.fromRecords(
+      checkups: [exam],
+      records: week,
+      today: today,
+      male: true,
+      deviceSteps: device,
+    );
+    expect(result.validStepDays, 10);
+    expect(result.averageSteps, 3000);
+    expect(result.averageSleep, 390);
+  });
+
+  test('a device with too few valid days keeps the average unavailable', () {
+    final result = LifestyleInsights.fromRecords(
+      checkups: [exam],
+      records: week,
+      today: today,
+      male: true,
+      deviceSteps: {week.first.date: 3000, week[1].date: 0},
+    );
+    expect(result.validStepDays, 1);
+    expect(result.averageSteps, isNull);
+  });
 }

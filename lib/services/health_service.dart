@@ -152,6 +152,27 @@ class HealthService {
     );
   }
 
+  /// Returns Health Connect's daily totals, using its data-source priorities.
+  Future<Map<DateTime, int>> readDailyStepTotals(List<DateTime> dates) async {
+    final totals = <DateTime, int>{};
+    for (final date in dates) {
+      final next = DateTime(date.year, date.month, date.day + 1);
+      final points = await _health.getHealthIntervalDataFromTypes(
+        startDate: date,
+        endDate: next,
+        types: _stepTypes,
+        interval: next.difference(date).inSeconds,
+      );
+      final value = points.singleOrNull?.value;
+      if (value is NumericHealthValue &&
+          value.numericValue.isFinite &&
+          value.numericValue > 0) {
+        totals[date] = value.numericValue.round();
+      }
+    }
+    return totals;
+  }
+
   // 11. 기존 오늘의 걸음 수
   Future<int> getTodaySteps() async {
     final now = DateTime.now();

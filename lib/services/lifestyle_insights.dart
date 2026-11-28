@@ -29,7 +29,11 @@ class LifestyleInsights {
   final List<Rec> measurements;
   final DateTime start;
   final DateTime end;
+  static const stepWindowDays = 14;
+  static const minimumStepDays = 10;
+
   final double? averageSteps;
+  final int validStepDays;
   final double? averageSleep;
   final double? weeklyExercise;
   final List<String> activityRelatedItems;
@@ -44,6 +48,7 @@ class LifestyleInsights {
     required this.start,
     required this.end,
     required this.averageSteps,
+    required this.validStepDays,
     required this.averageSleep,
     required this.weeklyExercise,
     required this.activityRelatedItems,
@@ -92,13 +97,11 @@ class LifestyleInsights {
     required List<DailyHealthRecord> records,
     required DateTime today,
     required bool male,
+    Map<DateTime, int>? deviceSteps,
     bool exerciseDataVerified = false,
     bool canIncreaseActivity = false,
   }) {
-    final dates = [
-      for (var offset = 14; offset >= 1; offset--)
-        DateTime(today.year, today.month, today.day - offset),
-    ];
+    final dates = LifestyleHistoryService.completedDates(today, stepWindowDays);
     final exams =
         checkups.where((exam) {
           final date = DateTime.tryParse(exam.date);
@@ -124,7 +127,9 @@ class LifestyleInsights {
     for (final date in dates) {
       final candidates = byDate[date];
       final record = candidates?.length == 1 ? candidates!.single : null;
-      final stepsToday = record?.steps;
+      final stepsToday = deviceSteps == null
+          ? record?.steps
+          : deviceSteps[date];
       steps.add(stepsToday != null && stepsToday > 0 ? stepsToday : null);
       final sleepMinutes = record?.sleepMinutes;
       sleep.add(sleepMinutes != null && sleepMinutes > 0 ? sleepMinutes : null);
@@ -160,8 +165,9 @@ class LifestyleInsights {
       end: dates.last,
       averageSteps: LifestyleHistoryService.average(
         steps,
-        minimumValidDays: 10,
+        minimumValidDays: minimumStepDays,
       ),
+      validStepDays: steps.whereType<int>().length,
       averageSleep: GoalRules.averageSleepMinutes(sleep),
       weeklyExercise: GoalRules.weeklyExerciseMinutes(exercise),
       activityRelatedItems: relevant.map((rec) => rec.n).toList(),

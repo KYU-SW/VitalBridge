@@ -1,9 +1,11 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../data.dart';
 import '../services/daily_health_service.dart';
+import '../services/health_service.dart';
 import '../services/lifestyle_history_service.dart';
 import '../services/lifestyle_insights.dart';
 import '../services/research_evidence.dart';
@@ -21,9 +23,49 @@ class _LifestyleInsightsScreenState extends State<LifestyleInsightsScreen> {
   bool _canIncreaseActivity = false;
   int _referenceGroup = 5000;
   int _comparisonGroup = 7000;
+  Map<DateTime, int>? _deviceSteps;
+  bool _readingSteps = false;
+  String? _stepError;
 
-  Future<List<DailyHealthRecord>> _load() =>
-      LifestyleHistoryService().loadHistory(days: 14);
+  Future<void> _readDeviceSteps() async {
+    if (_readingSteps) return;
+    setState(() {
+      _readingSteps = true;
+      _stepError = null;
+      _deviceSteps = null;
+    });
+
+    try {
+      final health = HealthService();
+      await health.initialize();
+      if (!mounted) return;
+      if (!await health.requestStepsPermission()) {
+        if (mounted) {
+          setState(() => _stepError = '걸음 수 읽기 권한이 필요해요.');
+        }
+        return;
+      }
+      if (!mounted) return;
+      final days = LifestyleHistoryService.completedDates(
+        DateTime.now(),
+        LifestyleInsights.stepWindowDays,
+      );
+      final steps = await health.readDailyStepTotals(days);
+      if (mounted) setState(() => _deviceSteps = steps);
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _stepError =
+              '걸음 수를 가져오지 못했어요. Health Connect의 연결 상태와 권한을 확인해 주세요.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _readingSteps = false);
+    }
+  }
+
+  Future<List<DailyHealthRecord>> _load() => LifestyleHistoryService()
+      .loadHistory(days: LifestyleInsights.stepWindowDays);
 
   String _date(DateTime date) => date.toIso8601String().split('T').first;
 
@@ -52,6 +94,7 @@ class _LifestyleInsightsScreenState extends State<LifestyleInsightsScreen> {
             records: snapshot.connectionState == ConnectionState.done
                 ? snapshot.data ?? const []
                 : const [],
+            deviceSteps: _deviceSteps,
             canIncreaseActivity: _canIncreaseActivity,
             today: DateTime.now(),
             male: app.male,
@@ -76,6 +119,23 @@ class _LifestyleInsightsScreenState extends State<LifestyleInsightsScreen> {
                 else if (snapshot.hasError)
                   const Text('생활 기록을 불러오지 못했습니다. 새로고침해 주세요.'),
                 Text('하루 평균 걸음 수  ${_summary(insights.averageSteps, '보')}'),
+                if (_deviceSteps != null ||
+                    snapshot.connectionState == ConnectionState.done &&
+                        !snapshot.hasError)
+                  Text(
+                    '${_deviceSteps != null ? 'Health Connect' : '저장된 기록'} · 유효 ${insights.validStepDays}/${LifestyleInsights.stepWindowDays}일'
+                    '${insights.averageSteps == null ? ' · 평균에는 ${LifestyleInsights.minimumStepDays}일 필요' : ''}',
+                  ),
+                if (!kIsWeb &&
+                    defaultTargetPlatform == TargetPlatform.android) ...[
+                  OutlinedButton.icon(
+                    onPressed: _readingSteps ? null : _readDeviceSteps,
+                    icon: const Icon(Icons.directions_walk),
+                    label: Text(_readingSteps ? '걸음 기록 읽는 중…' : '휴대폰 걸음 기록 읽기'),
+                  ),
+                  const Text('최근 14일의 걸음 수를 이 화면에서만 사용해요.'),
+                  if (_stepError case final message?) Text(message),
+                ],
                 Text('하루 평균 수면  ${_summary(insights.averageSleep, '분')}'),
                 Text('주간 운동  ${_summary(insights.weeklyExercise, '분')}'),
                 if (insights.weeklyExercise == null)
