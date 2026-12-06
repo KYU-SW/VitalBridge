@@ -1,6 +1,7 @@
 
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- 인터넷 사용 권한 -->
     <uses-permission android:name="android.permission.INTERNET"/>
 
     <!-- Health Connect 건강 데이터 읽기 권한 -->
@@ -9,7 +10,7 @@
     <uses-permission android:name="android.permission.health.READ_SLEEP"/>
     <uses-permission android:name="android.permission.health.READ_EXERCISE"/>
 
-    <!-- 걸음 수 및 활동 인식 -->
+    <!-- 걸음 수 및 신체 활동 인식 권한 -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>
 
     <application
@@ -17,13 +18,14 @@
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
 
+        <!-- Flutter 메인 화면 -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
             android:taskAffinity=""
             android:theme="@style/LaunchTheme"
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:configChanges="orientation|keyboardHidden|keyboard|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
             android:windowSoftInputMode="adjustResize">
 
@@ -31,6 +33,7 @@
                 android:name="io.flutter.embedding.android.NormalTheme"
                 android:resource="@style/NormalTheme"/>
 
+            <!-- 앱 실행 -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
@@ -43,6 +46,21 @@
 
         </activity>
 
+        <!-- Android 14 이상 Health Connect 권한 사용 설명 -->
+        <activity-alias
+            android:name="ViewPermissionUsageActivity"
+            android:exported="true"
+            android:targetActivity=".MainActivity"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE"/>
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS"/>
+            </intent-filter>
+
+        </activity-alias>
+
+        <!-- Flutter 플러그인 등록 -->
         <meta-data
             android:name="flutterEmbedding"
             android:value="2"/>
@@ -50,7 +68,8 @@
     </application>
 
     <queries>
-        <!-- 기존 Flutter 텍스트 처리 -->
+
+        <!-- Flutter 텍스트 처리 -->
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
@@ -59,9 +78,11 @@
         <!-- Health Connect 설치 여부 확인 -->
         <package android:name="com.google.android.apps.healthdata"/>
 
+        <!-- Health Connect 권한 안내 -->
         <intent>
             <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"/>
         </intent>
+
     </queries>
 
 </manifest>
