@@ -2,6 +2,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:health_check_app/screens/upload_screen.dart';
 
 void main() {
+  test('OCR 혈압 글자 오인식 처리', () {
+    final readings = parseOcrResults('''
+수축기 헐압: 118 mmHg
+이완기 형압: 76 mmHg
+''');
+
+    expect(readings.any((r) => r.n == '수축기혈압' && r.v == 118), isTrue);
+
+    expect(readings.any((r) => r.n == '이완기혈압' && r.v == 76), isTrue);
+  });
+
   test('extracts all seven readings from the synthetic Korean checkup', () {
     final readings = parseOcrResults('''
 수축기 혈압: 118 mmHg
