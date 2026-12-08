@@ -145,11 +145,9 @@ class HealthService {
       throw StateError('걸음 수 읽기 권한이 없습니다.');
     }
 
-    return _health.getTotalStepsInInterval(
-      start,
-      end,
-      includeManualEntry: false,
-    );
+    // Filtering recording methods makes the Android plugin sum raw records.
+    // Use Health Connect aggregation to honor source priority and overlaps.
+    return _health.getTotalStepsInInterval(start, end);
   }
 
   /// Returns Health Connect's daily totals, using its data-source priorities.
@@ -178,7 +176,9 @@ class HealthService {
     final now = DateTime.now();
     final start = DateTime(now.year, now.month, now.day);
 
-    return getStepsInInterval(start, now);
+    // Match Health Connect's Today screen, including records stored as day totals.
+    final tomorrow = DateTime(now.year, now.month, now.day + 1);
+    return getStepsInInterval(start, tomorrow);
   }
 
   // 12. 수면 기록 원본 조회
